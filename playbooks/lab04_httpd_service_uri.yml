@@ -1,0 +1,75 @@
+---
+- name: Lab 04 - package, file, servizio e uri
+  hosts: app_servers
+  gather_facts: false
+  become: true
+
+  vars:
+    lab_package_effective: "{{ lab_package | default('httpd') }}"
+    lab_service_effective: "{{ lab_service | default('httpd') }}"
+
+  tasks:
+    # Nota ambiente Verti/RHEL 8:
+    # ansible.builtin.dnf richiede i binding Python DNF sul Python remoto usato
+    # da Ansible. In questo ambiente i binding sono associati al Platform Python
+    # 3.6, mentre il payload Ansible richiede un Python remoto piu recente.
+    # Per il laboratorio usiamo quindi rpm per verificare lo stato e la CLI dnf
+    # per l'eventuale installazione, mantenendo il comportamento idempotente.
+
+    - name: Verifica se il package web e gia installato
+      ansible.builtin.command:
+        argv:
+          - rpm
+          - -q
+          - "{{ lab_package_effective }}"
+      register: web_package_check
+      changed_when: false
+      failed_when: false
+
+    - name: Installa il package web con la CLI dnf se assente
+      ansible.builtin.command:
+        argv:
+          - dnf
+          - -y
+          - install
+          - "{{ lab_package_effective }}"
+      when: web_package_check.rc != 0
+      register: web_package_install
+      changed_when: web_package_install.rc == 0
+
+    - name: Verifica il package dopo l'eventuale installazione
+      ansible.builtin.command:
+        argv:
+          - rpm
+          - -q
+          - "{{ lab_package_effective }}"
+      register: web_package_final
+      changed_when: false
+
+    - name: Pubblica una pagina di laboratorio
+      ansible.builtin.copy:
+        dest: /var/www/html/index.html
+        content: |
+          Corso Ansible Verti - Giornata 2
+          Host: {{ inventory_hostname }}
+        mode: '0644'
+
+    - name: Assicura che il servizio web sia avviato e abilitato
+      ansible.builtin.systemd_service:
+        name: "{{ lab_service_effective }}"
+        state: started
+        enabled: true
+
+    - name: Verifica HTTP in locale
+      ansible.builtin.uri:
+        url: http://127.0.0.1/
+        return_content: true
+        status_code: 200
+      register: http_check
+
+    - name: Mostra lo stato HTTP
+      ansible.builtin.debug:
+        msg: >-
+          {{ web_package_final.stdout | trim }} -
+          HTTP {{ http_check.status }} -
+          {{ http_check.content | trim }}
