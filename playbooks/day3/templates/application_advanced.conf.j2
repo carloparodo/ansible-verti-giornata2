@@ -1,6 +1,6 @@
 # Generato da Ansible - Lab 12
 application_name={{ application_name | default('verti-demo') }}
-environment={{ environment | default('test') }}
+environment={{ environment_input | default('test') }}
 application_port={{ application_port | default(8080) }}
 log_level={{ 'INFO' if (environment | default('test')) == 'prod' else 'DEBUG' }}
 feature_x={{ 'enabled' if (feature_x | default(false) | bool) else 'disabled' }}
