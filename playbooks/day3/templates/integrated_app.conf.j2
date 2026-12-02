@@ -1,6 +1,6 @@
 # Lab 16 - configurazione dinamica integrata
 application={{ application_name }}
-environment={{ environment }}
+environment={{ environment_input | default('test') }}
 port={{ application_port }}
 log_level={{ log_level }}
 host={{ inventory_hostname }}
