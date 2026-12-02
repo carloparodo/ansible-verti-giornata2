@@ -1,0 +1,40 @@
+---
+- name: Lab 14 - Handler attivato solo da una modifica
+  hosts: all
+  gather_facts: false
+
+  vars:
+    lab_root: /tmp/ansible_d3
+    profile: "{{ profile_input | default('test') }}"
+    message: "{{ message_input | default('Configurazione iniziale') }}"
+
+  tasks:
+    - name: Assicura la directory del laboratorio
+      ansible.builtin.file:
+        path: "{{ lab_root }}"
+        state: directory
+        mode: '0755'
+
+    - name: Distribuisce la configurazione osservabile
+      ansible.builtin.template:
+        src: handler_config.conf.j2
+        dest: "{{ lab_root }}/handler.conf"
+        mode: '0644'
+      notify: Registra applicazione della nuova configurazione
+
+    - name: Legge la configurazione corrente
+      ansible.builtin.command:
+        cmd: "cat {{ lab_root }}/handler.conf"
+      register: handler_conf
+      changed_when: false
+
+    - name: Mostra la configurazione corrente
+      ansible.builtin.debug:
+        var: handler_conf.stdout_lines
+
+  handlers:
+    - name: Registra applicazione della nuova configurazione
+      ansible.builtin.file:
+        path: "{{ lab_root }}/handler_ran.marker"
+        state: touch
+        mode: '0644'

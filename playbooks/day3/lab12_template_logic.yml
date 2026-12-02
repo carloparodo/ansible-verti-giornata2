@@ -1,0 +1,39 @@
+---
+- name: Lab 12 - Logica e filtri dentro un template Jinja2
+  hosts: all
+  gather_facts: false
+
+  vars:
+    lab_root: /tmp/ansible_d3
+    application_name: "{{ application_name_input | default('verti-demo') }}"
+    environment: "{{ environment_input | default('test') }}"
+    application_port: "{{ application_port_input | default(8080) }}"
+    feature_x: "{{ feature_x_input | default(false) }}"
+    allowed_clients_default:
+      - 127.0.0.1
+      - 10.0.0.10
+    allowed_clients: "{{ allowed_clients_input | default(allowed_clients_default) }}"
+
+  tasks:
+    - name: Assicura la directory del laboratorio
+      ansible.builtin.file:
+        path: "{{ lab_root }}"
+        state: directory
+        mode: '0755'
+
+    - name: Genera configurazione avanzata
+      ansible.builtin.template:
+        src: application_advanced.conf.j2
+        dest: "{{ lab_root }}/application_advanced.conf"
+        mode: '0644'
+      register: template_result
+
+    - name: Legge la configurazione avanzata
+      ansible.builtin.command:
+        cmd: "cat {{ lab_root }}/application_advanced.conf"
+      register: generated_file
+      changed_when: false
+
+    - name: Mostra il rendering
+      ansible.builtin.debug:
+        var: generated_file.stdout_lines

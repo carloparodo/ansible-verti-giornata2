@@ -1,0 +1,15 @@
+---
+- name: Bonus 6 - Variabile obbligatoria
+  hosts: all
+  gather_facts: false
+
+  vars:
+    lab_root: /tmp/ansible_d3
+    environment: "{{ environment_input | default('test') }}"
+
+  tasks:
+    - name: Renderizza un template che richiede required_owner
+      ansible.builtin.template:
+        src: mandatory_demo.txt.j2
+        dest: "{{ lab_root }}/mandatory-demo.txt"
+        mode: '0644'

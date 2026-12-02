@@ -1,0 +1,26 @@
+---
+- name: Bonus 5 - Filtri Jinja2
+  hosts: all
+  gather_facts: false
+
+  vars:
+    lab_root: /tmp/ansible_d3
+    application_name: "{{ application_name_input | default('Verti Demo') }}"
+    environment: "{{ environment_input | default('TEST') }}"
+    allowed_clients: "{{ allowed_clients_input | default(['client-a', 'client-b', 'client-c']) }}"
+
+  tasks:
+    - name: Genera una demo dei filtri
+      ansible.builtin.template:
+        src: filters_demo.txt.j2
+        dest: "{{ lab_root }}/filters-demo.txt"
+        mode: '0644'
+
+    - name: Legge il risultato
+      ansible.builtin.command:
+        cmd: "cat {{ lab_root }}/filters-demo.txt"
+      register: result
+      changed_when: false
+
+    - ansible.builtin.debug:
+        var: result.stdout_lines

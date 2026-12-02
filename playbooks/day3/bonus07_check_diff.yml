@@ -1,0 +1,22 @@
+---
+- name: Bonus 7 - Check mode e diff con template
+  hosts: all
+  gather_facts: false
+
+  vars:
+    lab_root: /tmp/ansible_d3
+    lab_message: "{{ lab_message_input | default('Versione A') }}"
+    environment: "{{ environment_input | default('test') }}"
+
+  tasks:
+    - name: Assicura la directory del laboratorio
+      ansible.builtin.file:
+        path: "{{ lab_root }}"
+        state: directory
+        mode: '0755'
+
+    - name: Genera il file osservabile
+      ansible.builtin.template:
+        src: check_diff_demo.txt.j2
+        dest: "{{ lab_root }}/check-diff-demo.txt"
+        mode: '0644'

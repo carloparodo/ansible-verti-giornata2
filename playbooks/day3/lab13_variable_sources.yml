@@ -1,0 +1,24 @@
+---
+- name: Lab 13 - Sorgenti delle variabili
+  hosts: all
+  gather_facts: true
+
+  vars:
+    course_day: 3
+    environment_effective: "{{ environment | default('fallback-test') }}"
+    application_port_effective: "{{ application_port | default(8080) }}"
+    os_family_effective: "{{ os_family | default(ansible_facts['os_family'] | default('unknown')) }}"
+
+  tasks:
+    - name: Mostra le variabili risolte
+      ansible.builtin.debug:
+        msg:
+          - "course_day={{ course_day }} (play vars)"
+          - "environment={{ environment_effective }}"
+          - "application_port={{ application_port_effective }}"
+          - "os_family={{ os_family_effective }}"
+          - "inventory_hostname={{ inventory_hostname }}"
+
+    - name: Mostra la provenienza concettuale dei dati
+      ansible.builtin.debug:
+        msg: "Rilancia con Extra Variables per osservare quali valori vengono sovrascritti."

@@ -1,0 +1,71 @@
+---
+- name: Lab 16 - Configurazione dinamica integrata
+  hosts: all
+  gather_facts: true
+
+  vars:
+    lab_root: /tmp/ansible_d3
+    application_name: "{{ application_name_input | default('claims-demo') }}"
+    environment: "{{ environment_input | default('test') }}"
+    application_port: "{{ application_port_input | default(8080) }}"
+    log_level: "{{ log_level_input | default('DEBUG') }}"
+    lab_components_default:
+      - name: api
+        enabled: true
+      - name: reporting
+        enabled: true
+      - name: batch
+        enabled: false
+    lab_components: "{{ lab_components_input | default(lab_components_default) }}"
+
+  tasks:
+    - name: Assicura la struttura del laboratorio
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: '0755'
+      loop:
+        - "{{ lab_root }}"
+        - "{{ lab_root }}/integrated"
+        - "{{ lab_root }}/integrated/components"
+
+    - name: Genera la configurazione principale
+      ansible.builtin.template:
+        src: integrated_app.conf.j2
+        dest: "{{ lab_root }}/integrated/application.conf"
+        mode: '0644'
+      notify: Registra cambio configurazione integrata
+
+    - name: Genera i file dei componenti abilitati
+      ansible.builtin.copy:
+        dest: "{{ lab_root }}/integrated/components/{{ item.name }}.conf"
+        content: "component={{ item.name }}\nenvironment={{ environment }}\n"
+        mode: '0644'
+      loop: "{{ lab_components }}"
+      loop_control:
+        label: "{{ item.name }}"
+      when: item.enabled | bool
+
+    - name: Crea un marker specifico per Red Hat
+      ansible.builtin.copy:
+        dest: "{{ lab_root }}/integrated/redhat.marker"
+        content: "os_family={{ ansible_facts['os_family'] }}\n"
+        mode: '0644'
+      when: ansible_facts['os_family'] == 'RedHat'
+
+    - name: Legge la configurazione principale
+      ansible.builtin.command:
+        cmd: "cat {{ lab_root }}/integrated/application.conf"
+      register: integrated_conf
+      changed_when: false
+
+    - name: Mostra il risultato finale
+      ansible.builtin.debug:
+        var: integrated_conf.stdout_lines
+
+  handlers:
+    - name: Registra cambio configurazione integrata
+      ansible.builtin.file:
+        path: "{{ lab_root }}/integrated/config_changed.marker"
+        state: touch
+        mode: '0644'

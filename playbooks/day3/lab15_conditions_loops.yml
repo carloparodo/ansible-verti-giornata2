@@ -1,0 +1,51 @@
+---
+- name: Lab 15 - Loop e condizioni per item
+  hosts: all
+  gather_facts: true
+
+  vars:
+    lab_root: /tmp/ansible_d3
+    lab_components:
+      - name: api
+        enabled: true
+        port: 8081
+      - name: batch
+        enabled: false
+        port: 0
+      - name: reporting
+        enabled: true
+        port: 8082
+
+  tasks:
+    - name: Assicura la directory dei componenti
+      ansible.builtin.file:
+        path: "{{ lab_root }}/components"
+        state: directory
+        mode: '0755'
+
+    - name: Crea una configurazione solo per i componenti abilitati
+      ansible.builtin.copy:
+        dest: "{{ lab_root }}/components/{{ item.name }}.conf"
+        content: |
+          component={{ item.name }}
+          port={{ item.port }}
+          host={{ inventory_hostname }}
+        mode: '0644'
+      loop: "{{ lab_components }}"
+      loop_control:
+        label: "{{ item.name }}"
+      when: item.enabled | bool
+      register: component_results
+
+    - name: Genera il riepilogo dei componenti
+      ansible.builtin.template:
+        src: node_summary.txt.j2
+        dest: "{{ lab_root }}/components-summary.txt"
+        mode: '0644'
+
+    - name: Riassume gli esiti del loop
+      ansible.builtin.debug:
+        msg: "item={{ item.item.name }} changed={{ item.changed | default(false) }} skipped={{ item.skipped | default(false) }}"
+      loop: "{{ component_results.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
