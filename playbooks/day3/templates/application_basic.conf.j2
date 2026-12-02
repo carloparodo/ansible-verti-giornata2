@@ -1,6 +1,6 @@
 # Generato da Ansible - Lab 11
 application_name={{ application_name }}
-environment={{ environment }}
+environment={{ environment_input | default('test') }}
 application_port={{ application_port }}
 inventory_host={{ inventory_hostname }}
 architecture={{ ansible_facts['architecture'] | default('unknown') }}
