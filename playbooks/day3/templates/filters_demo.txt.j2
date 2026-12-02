@@ -1,0 +1,6 @@
+# Bonus 5 - filtri Jinja2
+name_upper={{ application_name | upper }}
+environment_lower={{ environment | lower }}
+clients_joined={{ allowed_clients | join(' | ') }}
+clients_count={{ allowed_clients | length }}
+fallback={{ optional_value | default('NON_DEFINITO') }}

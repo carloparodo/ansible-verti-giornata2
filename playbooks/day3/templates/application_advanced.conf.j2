@@ -1,0 +1,19 @@
+# Generato da Ansible - Lab 12
+application_name={{ application_name | default('verti-demo') }}
+environment={{ environment | default('test') }}
+application_port={{ application_port | default(8080) }}
+log_level={{ 'INFO' if (environment | default('test')) == 'prod' else 'DEBUG' }}
+feature_x={{ 'enabled' if (feature_x | default(false) | bool) else 'disabled' }}
+allowed_clients={{ allowed_clients | default(['127.0.0.1']) | join(',') }}
+allowed_clients_count={{ allowed_clients | default(['127.0.0.1']) | length }}
+
+{% if feature_x | default(false) | bool %}
+feature_x_endpoint=/feature-x
+{% else %}
+# feature_x_endpoint non configurato
+{% endif %}
+
+# Elenco espanso
+{% for client in allowed_clients | default(['127.0.0.1']) %}
+client={{ client }}
+{% endfor %}

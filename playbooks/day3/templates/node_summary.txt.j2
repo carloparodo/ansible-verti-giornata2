@@ -1,0 +1,4 @@
+# Lab 15 - riepilogo componenti
+host={{ inventory_hostname }}
+os_family={{ ansible_facts['os_family'] | default('unknown') }}
+components_enabled={% for component in lab_components if component.enabled | bool %}{{ component.name }}{% if not loop.last %},{% endif %}{% endfor %}
