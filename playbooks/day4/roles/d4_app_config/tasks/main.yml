@@ -1,0 +1,17 @@
+- name: Valida gli input del role
+  ansible.builtin.assert:
+    that:
+      - d4_app_profile in ['dev', 'test', 'qa', 'prod']
+      - d4_app_port | int >= 1
+      - d4_app_port | int <= 65535
+      - d4_instance_root.startswith('/tmp/ansible_d4/')
+- name: Crea directory dell'istanza
+  ansible.builtin.file:
+    path: "{{ d4_instance_root }}"
+    state: directory
+    mode: '0755'
+- name: Genera configurazione dell'istanza
+  ansible.builtin.template:
+    src: app.conf.j2
+    dest: "{{ d4_instance_root }}/app.conf"
+    mode: '0644'
