@@ -1,0 +1,19 @@
+- name: Bonus 8 - Verifica conformita senza modifiche
+  hosts: all
+  gather_facts: false
+  become: true
+  vars:
+    d4_expected_profile: "{{ d4_profile_input | default('test') }}"
+    d4_expected_port: "{{ d4_port_input | default(8080) | int }}"
+  tasks:
+    - name: Leggi la policy corrente
+      ansible.builtin.command: cat /tmp/ansible_d4/integrated/config/policy.conf
+      register: d4_policy_actual
+      changed_when: false
+    - name: Verifica che il profilo e la porta coincidano
+      ansible.builtin.assert:
+        that:
+          - "('profile=' ~ d4_expected_profile) in d4_policy_actual.stdout_lines"
+          - "('port=' ~ (d4_expected_port | string)) in d4_policy_actual.stdout_lines"
+        fail_msg: "Policy diversa dallo standard dichiarato; nessuna correzione eseguita."
+        success_msg: "Policy coerente con lo standard dichiarato."

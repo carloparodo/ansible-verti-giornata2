@@ -1,0 +1,16 @@
+- name: Lab 17 - Uso sicuro di un valore Vault
+  hosts: all
+  gather_facts: false
+  become: false
+  vars_files:
+    - vars/demo_vault.yml
+  tasks:
+    - name: Controlla il valore protetto senza mostrarlo
+      ansible.builtin.assert:
+        that:
+          - d4_demo_token is string
+          - d4_demo_token | length > 0
+      no_log: true
+    - name: Conferma la validazione senza stampare il valore
+      ansible.builtin.debug:
+        msg: "Valore dimostrativo disponibile e validato; nessun segreto stampato."

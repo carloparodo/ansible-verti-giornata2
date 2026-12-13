@@ -1,0 +1,40 @@
+- name: Bonus 9 - Verifica HTTP reale su VM didattica autorizzata
+  hosts: all
+  gather_facts: true
+  become: true
+  tasks:
+    - name: Controlla autorizzazione esplicita e perimetro
+      ansible.builtin.assert:
+        that:
+          - d4_allow_httpd | default(false) | bool
+          - ansible_play_hosts_all | length == 1
+          - ansible_facts['distribution'] == 'RedHat'
+          - ansible_facts['distribution_major_version'] == '8'
+        fail_msg: "Estensione riservata alla VM RHEL 8 didattica autorizzata."
+    - name: Verifica presenza del package
+      ansible.builtin.command: rpm -q httpd
+      register: d4_pkg
+      changed_when: false
+      failed_when: d4_pkg.rc not in [0, 1]
+    - name: Installa httpd via CLI solo se assente
+      ansible.builtin.command: dnf -y install httpd
+      when: d4_pkg.rc == 1
+    - name: Verifica package dopo il controllo
+      ansible.builtin.command: rpm -q httpd
+      changed_when: false
+    - name: Pubblica pagina dedicata senza sovrascrivere index.html
+      ansible.builtin.copy:
+        dest: /var/www/html/verti-d4-lab.html
+        content: "Verti D4 - {{ inventory_hostname }}
+"
+        mode: '0644'
+    - name: Avvia e abilita httpd
+      ansible.builtin.systemd_service:
+        name: httpd
+        state: started
+        enabled: true
+    - name: Verifica risposta HTTP locale
+      ansible.builtin.uri:
+        url: http://127.0.0.1/verti-d4-lab.html
+        status_code: 200
+        return_content: false

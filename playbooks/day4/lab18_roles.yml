@@ -1,0 +1,27 @@
+- name: Lab 18 - Riutilizzo di un role in due istanze
+  hosts: all
+  gather_facts: false
+  become: true
+  vars:
+    d4_role_root: /tmp/ansible_d4/roles_demo
+  tasks:
+    - name: Verifica il perimetro del laboratorio
+      ansible.builtin.assert:
+        that:
+          - ansible_play_hosts_all | length == 1
+    - name: Configura due istanze con lo stesso role
+      ansible.builtin.include_role:
+        name: d4_app_config
+      vars:
+        d4_instance_root: "{{ d4_role_root }}/{{ d4_instance.name }}"
+        d4_app_name: "{{ d4_instance.name }}"
+        d4_app_port: "{{ d4_instance.port }}"
+        d4_app_profile: "{{ d4_profile_input | default('test') }}"
+      loop:
+        - name: claims
+          port: "{{ d4_claims_port_input | default(8080) | int }}"
+        - name: reporting
+          port: 8081
+      loop_control:
+        loop_var: d4_instance
+        label: "{{ d4_instance.name }}"

@@ -1,0 +1,86 @@
+- name: Lab 19 - Baseline applicativa assicurativa
+  hosts: all
+  gather_facts: true
+  become: true
+  vars_files:
+    - vars/demo_vault.yml
+  vars:
+    d4_root: /tmp/ansible_d4/integrated
+    d4_effective_profile: "{{ d4_profile_input | default('test') }}"
+    d4_effective_port: "{{ d4_port_input | default(8080) | int }}"
+  tasks:
+    - name: Valida perimetro e parametri prima di modificare
+      ansible.builtin.assert:
+        that:
+          - ansible_play_hosts_all | length == 1
+          - ansible_facts['os_family'] == 'RedHat'
+          - d4_effective_profile in ['test', 'prod']
+          - d4_effective_port | int >= 1
+          - d4_effective_port | int <= 65535
+    - name: Verifica connessione e Python
+      ansible.builtin.ping:
+    - name: Valida valore Vault senza mostrarlo
+      ansible.builtin.assert:
+        that:
+          - d4_demo_token is string
+          - d4_demo_token | length > 0
+      no_log: true
+    - name: Crea gruppo tecnico didattico
+      ansible.builtin.group:
+        name: verti_d4_lab
+        state: present
+        system: true
+    - name: Crea account tecnico non interattivo
+      ansible.builtin.user:
+        name: verti_d4_lab
+        group: verti_d4_lab
+        system: true
+        create_home: false
+        shell: /sbin/nologin
+        password_lock: true
+        state: present
+    - name: Prepara directory della baseline
+      ansible.builtin.file:
+        path: "{{ d4_root }}/{{ item }}"
+        state: directory
+        mode: '0755'
+      loop:
+        - config
+        - evidence
+    - name: Applica role di configurazione
+      ansible.builtin.include_role:
+        name: d4_app_config
+      vars:
+        d4_instance_root: "{{ d4_root }}/config"
+        d4_app_name: claims-demo
+        d4_app_profile: "{{ d4_effective_profile }}"
+        d4_app_port: "{{ d4_effective_port }}"
+    - name: Genera policy operativa
+      ansible.builtin.template:
+        src: policy.conf.j2
+        dest: "{{ d4_root }}/config/policy.conf"
+        mode: '0644'
+      notify: Registra modifica policy
+    - name: Rileva package httpd senza installarlo
+      ansible.builtin.command: rpm -q httpd
+      register: d4_httpd_rpm
+      changed_when: false
+      failed_when: d4_httpd_rpm.rc not in [0, 1]
+    - name: Controlla stato di httpd se installato
+      ansible.builtin.command: systemctl is-active httpd
+      register: d4_httpd_state
+      changed_when: false
+      failed_when: false
+      when: d4_httpd_rpm.rc == 0
+    - name: Riepilogo non sensibile
+      ansible.builtin.debug:
+        msg:
+          - "host={{ inventory_hostname }}; profilo={{ d4_effective_profile }}; porta={{ d4_effective_port }}"
+          - "httpd installato={{ d4_httpd_rpm.rc == 0 }}"
+          - "httpd stato={{ d4_httpd_state.stdout | default('non verificato') }}"
+  handlers:
+    - name: Registra modifica policy
+      ansible.builtin.file:
+        path: "{{ d4_root }}/evidence/policy_changed.marker"
+        state: touch
+        mode: '0644'
