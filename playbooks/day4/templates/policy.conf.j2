@@ -1,0 +1,9 @@
+profile={{ d4_effective_profile }}
+port={{ d4_effective_port }}
+{% if d4_effective_profile == 'prod' %}
+log_level=INFO
+change_mode=controlled
+{% else %}
+log_level=DEBUG
+change_mode=diagnostic
+{% endif %}
