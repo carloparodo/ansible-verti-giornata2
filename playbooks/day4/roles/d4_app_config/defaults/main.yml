@@ -1,0 +1,4 @@
+d4_app_name: demo
+d4_app_port: 8080
+d4_app_profile: test
+d4_instance_root: /tmp/ansible_d4/default
